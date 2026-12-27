@@ -19,7 +19,7 @@ Example: `?len=16&special=on`
 
 The password card border colour shifts smoothly from red through orange to green. The score is the lower of two values:
 
-- **Length** — based on NIST SP 800-63B-4 (minimum 15 characters for a password without MFA) and CISA (16 characters or more): up to 8 — red, 15–16 — turning green, 25 — maximum.
+- **Length** — based on NIST SP 800-63B-4 (minimum 15 characters for a password without MFA) and CISA (16 characters or more): up to 8 — red, 15–16 — turning green, 25 and longer — full green (the length score stops growing; the password itself can be up to 128 characters).
 - **Entropy** — `length × log2(alphabet size)`: 40 bits — weak, 80 — strong, 128 and above — very strong.
 
-The score does not change beyond 25 characters.
+The length score does not grow beyond 25 characters.
