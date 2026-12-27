@@ -271,7 +271,7 @@ input.glyphs:not([readonly]):focus{border-color:var(--accent);box-shadow:0 0 0 3
 </div>
 
 <form id="f" class="opts" autocomplete="off" onsubmit="return false">
-  <div class="num"><span class="stepper"><input type="number" name="len" id="len" min="4" max="128" value="25" inputmode="numeric" aria-label="Length" data-tip="Password length"><span class="spin"><button type="button" class="sp" data-d="1" tabindex="-1" aria-label="Longer" data-tip="Longer"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="sp" data-d="-1" tabindex="-1" aria-label="Shorter" data-tip="Shorter"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></span>
+  <div class="num"><span class="stepper"><input type="number" name="len" id="len" min="4" max="64" value="25" inputmode="numeric" aria-label="Length" data-tip="Password length"><span class="spin"><button type="button" class="sp" data-d="1" tabindex="-1" aria-label="Longer" data-tip="Longer"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="sp" data-d="-1" tabindex="-1" aria-label="Shorter" data-tip="Shorter"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></span>
     <input type="range" id="lenr" min="4" max="64" value="25" aria-label="Length" data-tip="Password length"></div>
   <div class="toggles" id="toggles">
     <label class="check" id="spectog"><input type="checkbox" name="special" aria-label="Special characters"></label><span class="symwrap" id="symwrap"><input type="text" class="glyphs" id="symbols" value="!#%+@:=?*" readonly tabindex="-1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Special character set"><i class="caret" aria-hidden="true"></i></span>
@@ -288,7 +288,7 @@ input.glyphs:not([readonly]):focus{border-color:var(--accent);box-shadow:0 0 0 3
     lower:  ["abcdefghijklmnopqrstuvwxy", "abcdefghijkmnpqrstuvwxy"],
     digits: ["0123456789", "23456789"]
   };
-  var MIN_LEN = 4, MAX_LEN = 128, DEF_LEN = 25, DEF_SYMBOLS = "!#%+@:=?*";
+  var MIN_LEN = 4, MAX_LEN = 64, DEF_LEN = 25, DEF_SYMBOLS = "!#%+@:=?*";
   var FLAGS = ["special"];
   var DEF_FLAGS = {special:false};
 
@@ -425,7 +425,7 @@ input.glyphs:not([readonly]):focus{border-color:var(--accent);box-shadow:0 0 0 3
     if (q.has("len")) lenN.value = q.get("len");
     FLAGS.forEach(function(k){ if (q.has(k)) form.elements[k].checked = /^(on|1|true|yes)$/i.test(q.get(k)); });
     var v = Math.max(MIN_LEN, Math.min(MAX_LEN, parseInt(lenN.value, 10) || DEF_LEN));
-    lenN.value = v; lenR.value = Math.min(64, v);
+    lenN.value = v; lenR.value = v;
   }
 
   // Copy as plain text only
@@ -476,7 +476,18 @@ input.glyphs:not([readonly]):focus{border-color:var(--accent);box-shadow:0 0 0 3
   lenN.addEventListener("mouseup", function(e){ if (lenJustFocused) { e.preventDefault(); lenJustFocused = false; } });
   lenN.addEventListener("blur", function(){ lenJustFocused = false; });
   lenR.addEventListener("input", function(){ lenN.value = lenR.value; paintRange(); });
-  lenN.addEventListener("input", function(){ lenR.value = Math.min(64, lenN.value || 0); paintRange(); });
+  // Length field: a number above the maximum is replaced at once (more digits can't make it valid);
+  // an empty or too small value is corrected when the field is left or Enter is pressed
+  function clampLen(){
+    var n = parseInt(lenN.value, 10);
+    var v = isNaN(n) ? DEF_LEN : Math.max(MIN_LEN, Math.min(MAX_LEN, n));
+    if (String(v) !== lenN.value) { lenN.value = v; lenN.dispatchEvent(new Event("input", {bubbles: true})); }
+  }
+  lenN.addEventListener("input", function(){
+    if (parseInt(lenN.value, 10) > MAX_LEN) lenN.value = MAX_LEN;
+    lenR.value = Math.min(MAX_LEN, lenN.value || 0); paintRange();
+  });
+  lenN.addEventListener("change", clampLen);
   // Custom ▲▼ buttons for length (auto-repeat while held)
   function step(d){
     var v = Math.max(MIN_LEN, Math.min(MAX_LEN, (parseInt(lenN.value, 10) || DEF_LEN) + d));
